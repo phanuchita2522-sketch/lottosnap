@@ -73,7 +73,8 @@
 const AD_CONFIG = {
   enabled: true           // โฆษณาคั่นก่อนใช้กล้อง/เสียง (AdMob interstitial) · ตั้งเป็น false เพื่อปิด
 };
-const DEFAULT_API = 'https://phanuchita2522-sketch.github.io/lottobot-Public-'; // บอทของเจ้าของแอป (ทุกเครื่องได้ผลชุดเดียวกัน รวมเลข 6 หลักของลาว) | // ว่าง = ใช้ชุดข้อมูลชุมชนในตัว | หรือ URL ของบอท/API ที่มี /latest /list/{หน้า} /lotto/{id} /other/{ชนิด}
+const OLD_API = 'https://phanuchita2522-sketch.github.io/lottobot-Public-';
+const DEFAULT_API = 'https://api.checkdeeapp.com'; // บอทของเจ้าของแอป (ทุกเครื่องได้ผลชุดเดียวกัน รวมเลข 6 หลักของลาว) | // ว่าง = ใช้ชุดข้อมูลชุมชนในตัว | หรือ URL ของบอท/API ที่มี /latest /list/{หน้า} /lotto/{id} /other/{ชนิด}
 
 /* ---------- Utils ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -131,7 +132,7 @@ const MATCH_LABEL = { full: 'ตรงทั้งหมด', last: 'ตรง�
 /* ---------- State ---------- */
 const S = {
   view: 'home', lottery: LS.get('lottery', 'thai'),
-  set: Object.assign({ theme: 'auto', pre: true, api: DEFAULT_API, notif: true, scale: 1, remind: false, lead: 15, sched: {}, web: true, publicProxy: true, proxy: '' }, LS.get('settings', {})),
+  set: (() => { const s = Object.assign({ theme: 'auto', pre: true, api: DEFAULT_API, notif: true, scale: 1, remind: false, lead: 15, sched: {}, web: true, publicProxy: true, proxy: '' }, LS.get('settings', {})); if ((s.api || '').replace(/\/+$/, '') === OLD_API) s.api = DEFAULT_API; return s })(),   // ย้ายเครื่องที่เคยบันทึกที่อยู่เดิมไปโดเมนใหม่อัตโนมัติ (ถ้าผู้ใช้ตั้งเองเป็นอย่างอื่นจะไม่แตะ)
   profile: Object.assign({ name: '', avatar: '🙂', img: null }, LS.get('profile', {})),
   notifs: LS.get('notifs', []), checks: LS.get('checks', []), mres: LS.get('mres', {}),
   tickets: [{ v: '', src: 'manual', ok: true }], tkBy: {}, sel: {}, cands: [], notes: [],
@@ -641,10 +642,14 @@ setInterval(() => { try { if (!document.hidden && S.lottery !== 'thai' && botSta
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { remindTick(); luckyTick() } });
 
 /* ---------- Modal / Ad ---------- */
+let bannerUp = false, bannerHid = false;   // แบนเนอร์ AdMob เป็นวิวเนทีฟอยู่เหนือหน้าเว็บ — HTML ทับไม่ได้ จึงซ่อนชั่วคราวตอนเปิดหน้าต่าง แล้วแสดงคืนตอนปิด
+function bannerHide() { const P = adPlugin(); if (!bannerUp || bannerHid || !P || !P.hideBanner) return; bannerHid = true; try { Promise.resolve(P.hideBanner()).catch(() => { }) } catch (e) { } }
+function bannerShow() { const P = adPlugin(); if (!bannerHid || !P) return; bannerHid = false; try { Promise.resolve(P.resumeBanner && P.resumeBanner()).catch(() => { }) } catch (e) { } }
 function openModal(html, dismiss = true) {
+  bannerHide();
   $('#modal').innerHTML = `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3" ${dismiss ? 'onclick="if(event.target===this)closeModal()"' : ''}><div class="w-full max-w-lg max-h-[90vh] overflow-auto rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-xl">${html}</div></div>`;
 }
-const closeModal = () => { $('#modal').innerHTML = '' };
+const closeModal = () => { $('#modal').innerHTML = ''; bannerShow() };
 /* AdMob (ใช้ได้เฉพาะเมื่อห่อเป็นแอปมือถือด้วย Capacitor + @capacitor-community/admob — บนเว็บ/PWA ไม่มีโฆษณา AdMob)
    useTestAds = true → ใช้รหัสทดสอบของ Google ทั้งหมด (ปลอดภัย) · ตอนปล่อยจริงเปลี่ยนเป็น false เท่านั้น
    ห้ามกดโฆษณาจริงของตัวเองระหว่างพัฒนา (ผิดนโยบาย AdMob บัญชีอาจถูกระงับ) */
@@ -682,7 +687,7 @@ async function nativeInterstitial() {
 }
 async function nativeBanner() {   // แบนเนอร์ล่างจอ เหนือแถบเมนู (เฉพาะแอปมือถือ)
   const P = adPlugin(); if (!P || !isNativeApp()) return;
-  try { await adInit(); await P.showBanner({ adId: adUnit('banner'), adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: 56, isTesting: ADMOB.useTestAds }) } catch (e) { }
+  try { await adInit(); await P.showBanner({ adId: adUnit('banner'), adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: 56, isTesting: ADMOB.useTestAds }); bannerUp = true } catch (e) { }
 }
 /* โฆษณาให้รางวัล: ดูครบ 10 ครั้ง → เพิ่มจำนวนใบที่ตรวจได้ +5 ใบ · เริ่มต้น 10 ใบ สูงสุด 50 ใบ (เก็บในเครื่อง)
    ปุ่มดูโฆษณาแสดงเฉพาะแอปมือถือที่มี AdMob — บนเว็บ/PWA ไม่มีโฆษณาจริงให้ดู จึงคงที่ 10 ใบ */
@@ -944,36 +949,66 @@ function speechDigits(s) {
   s = s.replace(re, m => ' ' + THW[m.toLowerCase()] + ' ');
   return (s.match(/\d/g) || []).join('');
 }
+const spPlugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) || null;   // ปลั๊กอิน @capacitor-community/speech-recognition (ในแอป Android WebView ไม่มี Web Speech API)
 const Voice = {
-  rec: null, digits: '',
+  rec: null, nat: null, on: false, base: '', cur: '',
+  show(txt) {
+    const t = $('#vtxt'), n = $('#vnum'); if (!t || !n) return;
+    t.textContent = txt || 'กำลังฟัง…'; let d = speechDigits(txt); const L = LOTTO[S.lottery].len[0];
+    if (d.length > L && d.length % L === 0) d = d.match(new RegExp('.{' + L + '}', 'g')).join(' ');
+    n.value = d;
+  },
+  async nativeStart() {
+    try { await this.nat.start({ language: 'th-TH', maxResults: 1, partialResults: true, popup: false }); this.on = true }
+    catch (e) { this.on = false; toast('เริ่มรับเสียงไม่ได้: ' + ((e && e.message) || e)) }
+    this.btn();
+  },
   async open() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return toast('เบราว์เซอร์นี้ไม่รองรับการรับเสียง (ลอง Chrome/Edge/Safari)');
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, NP = isNativeApp() ? spPlugin() : null;
+    if (!NP && !SR) return toast(isNativeApp() ? 'แอปยังไม่มีปลั๊กอินรับเสียง (speech-recognition) — ติดตั้งแล้ว npx cap sync' : 'เบราว์เซอร์นี้ไม่รองรับการรับเสียง (ลอง Chrome/Edge/Safari)');
     if (!await adGate('voice')) return;
     openModal(`<div class="font-bold text-lg mb-2">🎤 พูดตัวเลข</div>
       <div class="text-xs text-slate-500 mb-2">พูดทีละหลัก เช่น "หนึ่ง สอง สาม สี่ ห้า หก" ระบบจะแปลงเป็นตัวเลข แล้วให้คุณตรวจ/แก้ก่อนเพิ่ม</div>
       <div id="vtxt" class="min-h-[2.5rem] rounded-xl bg-slate-100 dark:bg-slate-700 p-2 text-sm mb-2">กำลังฟัง…</div>
       <input id="vnum" class="${INP} font-mono tracking-widest text-xl" inputmode="numeric" placeholder="เลขที่ได้ (แยกหลายใบด้วยเว้นวรรค)">
       <div class="flex gap-2 mt-3"><button id="vtog" class="${BS} flex-1" onclick="Voice.toggle()">⏹ หยุด</button><button class="${BP} flex-1" onclick="Voice.add()">➕ เพิ่ม</button><button class="${BS}" onclick="Voice.close()">ปิด</button></div>`);
+    this.base = ''; this.cur = '';
+    if (NP) {   // แอป Android: ใช้บริการรับเสียงของเครื่อง (Android หยุดฟังเองเมื่อเงียบ → เก็บข้อความสะสมไว้ กด "พูดอีกครั้ง" ต่อได้)
+      this.nat = NP; this.rec = null;
+      try {
+        const av = await NP.available(); if (!av || !av.available) return toast('เครื่องนี้ไม่มีบริการรับเสียง (ต้องมีแอป Google / Google Speech)');
+        const pm = await NP.requestPermissions(); if (!pm || pm.speechRecognition !== 'granted') return toast('ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน — เปิดที่ ตั้งค่า > แอป > LottoSnap > สิทธิ์');
+        await NP.removeAllListeners();
+        await NP.addListener('partialResults', d => { this.cur = ((d && d.matches) || [])[0] || ''; this.show(this.base + this.cur) });
+        await NP.addListener('listeningState', d => { if (d && d.status === 'stopped') { this.base += this.cur + ' '; this.cur = ''; this.on = false; this.btn() } });
+      } catch (e) { return toast('เปิดการรับเสียงไม่ได้: ' + ((e && e.message) || e)) }
+      return this.nativeStart();
+    }
+    this.nat = null;
     this.rec = new SR(); this.rec.lang = 'th-TH'; this.rec.continuous = true; this.rec.interimResults = true; this.on = true;
     this.rec.onresult = e => {
       let txt = ''; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + ' ';
-      $('#vtxt').textContent = txt; let d = speechDigits(txt); const L = LOTTO[S.lottery].len[0];
-      if (d.length > L && d.length % L === 0) d = d.match(new RegExp('.{' + L + '}', 'g')).join(' ');
-      $('#vnum').value = d;
+      this.show(txt);
     };
     this.rec.onerror = e => { toast('เสียงผิดพลาด: ' + e.error); this.on = false; this.btn() };
     this.rec.onend = () => { this.on = false; this.btn() };
     try { this.rec.start() } catch (e) { }
   },
   btn() { const b = $('#vtog'); if (b) b.textContent = this.on ? '⏹ หยุด' : '🎤 พูดอีกครั้ง' },
-  toggle() { if (this.on) { this.rec.stop() } else { try { this.rec.start(); this.on = true; this.btn() } catch (e) { } } },
+  toggle() {
+    if (this.nat) { if (this.on) { this.nat.stop().catch(() => { }) } else { this.nativeStart() } return }
+    if (this.on) { this.rec.stop() } else { try { this.rec.start(); this.on = true; this.btn() } catch (e) { } }
+  },
   add() {
     const list = ($('#vnum').value.match(/\d+/g) || []);
     if (!list.length) return toast('ยังไม่มีตัวเลข');
     const n = addTickets(list, 'voice'); this.close(); toast('เพิ่ม ' + n + ' ใบ — โปรดตรวจเลขก่อนกดตรวจผล'); render();
   },
-  close() { try { this.rec && this.rec.stop() } catch (e) { } closeModal() }
+  close() {
+    try { this.rec && this.rec.stop() } catch (e) { }
+    if (this.nat) { try { this.nat.stop().catch(() => { }); this.nat.removeAllListeners() } catch (e) { } }
+    this.on = false; closeModal()
+  }
 };
 
 /* ---------- Tickets ---------- */
