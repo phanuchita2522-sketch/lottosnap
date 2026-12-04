@@ -24,12 +24,29 @@
 <meta property="og:image:alt" content="LottoSnap — ตรวจผลรางวัลฟรี">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 role=%22img%22 aria-label=%22LottoSnap%22%3E%3Cdefs%3E%3ClinearGradient id=%22bg%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232dd4bf%22/%3E%3Cstop offset=%221%22 stop-color=%22%230f766e%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22gold%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23fde68a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23f59e0b%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22url%28%23bg%29%22/%3E%3C%21-- viewfinder corners %28snap%29 --%3E%3Cg fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.95%22%3E%3Cpath d=%22M104 168V132a28 28 0 0 1 28-28H168%22/%3E%3Cpath d=%22M344 104H380a28 28 0 0 1 28 28V168%22/%3E%3Cpath d=%22M408 344V380a28 28 0 0 1-28 28H344%22/%3E%3Cpath d=%22M168 408H132a28 28 0 0 1-28-28V344%22/%3E%3C/g%3E%3C%21-- ticket with side notches --%3E%3Cg transform=%22rotate%28-6 256 256%29%22%3E%3Cpath fill=%22%23fff%22 d=%22M166 186H346a16 16 0 0 1 16 16V236a20 20 0 0 0 0 40V310a16 16 0 0 1-16 16H166a16 16 0 0 1-16-16V276a20 20 0 0 0 0-40V202a16 16 0 0 1 16-16Z%22/%3E%3Cg fill=%22%230f766e%22%3E%3Ccircle cx=%22190%22 cy=%22222%22 r=%229%22/%3E%3Ccircle cx=%22218%22 cy=%22222%22 r=%229%22/%3E%3Ccircle cx=%22246%22 cy=%22222%22 r=%229%22/%3E%3Ccircle cx=%22274%22 cy=%22222%22 r=%229%22/%3E%3Ccircle cx=%22302%22 cy=%22222%22 r=%229%22/%3E%3Ccircle cx=%22330%22 cy=%22222%22 r=%229%22/%3E%3C/g%3E%3Crect x=%22180%22 y=%22250%22 width=%22152%22 height=%2210%22 rx=%225%22 fill=%22%2399f6e4%22/%3E%3Crect x=%22180%22 y=%22274%22 width=%22104%22 height=%2210%22 rx=%225%22 fill=%22%2399f6e4%22/%3E%3C/g%3E%3C%21-- check badge %28result%29 --%3E%3Ccircle cx=%22336%22 cy=%22322%22 r=%2252%22 fill=%22url%28%23gold%29%22 stroke=%22%23fff%22 stroke-width=%2210%22/%3E%3Cpath d=%22M312 322l18 18 32-38%22 fill=%22none%22 stroke=%22%230f766e%22 stroke-width=%2216%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config = { darkMode: 'class' }</script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+/* ไลบรารี: บนเว็บใช้ CDN ตามเดิม · ในแอป Android (Capacitor) ใช้ไฟล์ในเครื่องที่ lib/ (ทำงานได้แม้ไม่มีเน็ต)
+   ถ้าไม่มีโฟลเดอร์ lib/ (ยังไม่ได้รัน bundle-libs.js) จะถอยกลับไปใช้ CDN เองโดยอัตโนมัติ */
+(function () {
+  var CDN = '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    + '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700;800&display=swap" rel="stylesheet">'
+    + '<script src="https://cdn.tailwindcss.com"><\/script>'
+    + '<script>tailwind.config = { darkMode: "class" }<\/script>'
+    + '<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"><\/script>'
+    + '<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>';
+  window.__cdnTags = CDN; window.__LOCAL_LIBS = false;
+  var native = !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
+  window.__nativeTry = native;
+  if (native) document.write('<link rel="stylesheet" href="lib/fonts.css"><link rel="stylesheet" href="lib/tailwind.css"><script src="lib/jsQR.js" onerror="window.__libFail=1"><\/script>');
+  else document.write(CDN);
+})();
+</script>
+<script>
+if (window.__nativeTry) {
+  if (window.__libFail || typeof jsQR === 'undefined') document.write(window.__cdnTags);   // ไม่มีไฟล์ในเครื่อง → ใช้ CDN
+  else { window.__LOCAL_LIBS = true; document.write('<script src="lib/tesseract.min.js"><\/script>'); }
+}
+</script>
 <style>
   .chip{display:inline-flex;align-items:center;border-radius:9999px;padding:.3rem .8rem;font-size:.8rem;font-weight:500;white-space:nowrap}
   .sb-hide::-webkit-scrollbar{display:none}.sb-hide{scrollbar-width:none}
@@ -730,7 +747,14 @@ let worker = null, ocrProg = null;
 async function getWorker() {
   if (worker) return worker;
   if (typeof Tesseract === 'undefined') throw new Error('โหลด Tesseract.js ไม่สำเร็จ (ตรวจอินเทอร์เน็ต)');
-  worker = await Tesseract.createWorker('eng', 1, { logger: m => { if (m.status === 'recognizing text' && ocrProg) ocrProg(m.progress) } });
+  const lg = { logger: m => { if (m.status === 'recognizing text' && ocrProg) ocrProg(m.progress) } };
+  if (window.__LOCAL_LIBS) {   // ในแอป: ใช้ตัวอ่านและข้อมูลภาษาในเครื่อง (ไม่ต้องมีเน็ต) · ถ้าพลาดถอยไปใช้ค่าเดิม (CDN)
+    try {
+      const b = new URL('./', location.href).href;
+      worker = await Tesseract.createWorker('eng', 1, { ...lg, workerPath: b + 'lib/worker.min.js', corePath: b + 'lib/core', langPath: b + 'lib/lang', workerBlobURL: false });
+    } catch (e) { worker = null }
+  }
+  if (!worker) worker = await Tesseract.createWorker('eng', 1, lg);
   await worker.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT, preserve_interword_spaces: '1' });
   return worker;
 }
