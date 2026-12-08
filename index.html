@@ -149,7 +149,7 @@ const MATCH_LABEL = { full: 'ตรงทั้งหมด', last: 'ตรง�
 /* ---------- State ---------- */
 const S = {
   view: 'home', lottery: LS.get('lottery', 'thai'),
-  set: (() => { const s = Object.assign({ theme: 'auto', pre: true, api: DEFAULT_API, notif: true, scale: 1, remind: false, lead: 15, sched: {}, web: true, publicProxy: true, proxy: '' }, LS.get('settings', {})); if ((s.api || '').replace(/\/+$/, '') === OLD_API) s.api = DEFAULT_API; return s })(),   // ย้ายเครื่องที่เคยบันทึกที่อยู่เดิมไปโดเมนใหม่อัตโนมัติ (ถ้าผู้ใช้ตั้งเองเป็นอย่างอื่นจะไม่แตะ)
+  set: (() => { const s = Object.assign({ theme: 'auto', pre: true, api: DEFAULT_API, notif: true, scale: 1, remind: false, lead: 15, sched: {}, web: true, publicProxy: true, proxy: '', lang: 'th' }, LS.get('settings', {})); if ((s.api || '').replace(/\/+$/, '') === OLD_API) s.api = DEFAULT_API; return s })(),   // ย้ายเครื่องที่เคยบันทึกที่อยู่เดิมไปโดเมนใหม่อัตโนมัติ (ถ้าผู้ใช้ตั้งเองเป็นอย่างอื่นจะไม่แตะ)
   profile: Object.assign({ name: '', avatar: '🙂', img: null }, LS.get('profile', {})),
   notifs: LS.get('notifs', []), checks: LS.get('checks', []), mres: LS.get('mres', {}),
   tickets: [{ v: '', src: 'manual', ok: true }], tkBy: {}, sel: {}, cands: [], notes: [],
@@ -638,7 +638,7 @@ function remindTick() {
       const body = stage === 'pre' ? `อีกประมาณ ${mins} นาที — เตรียมสลากของคุณไว้ได้เลย` : 'เปิดแอปเพื่อดูผลและตรวจสลาก (ผลอาจขึ้นช้ากว่าประกาศเล็กน้อย)';
       if (S.set.notif) addNotif(title, body);
       toast(title);
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }) } catch (e) { }
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification(window.__tr ? window.__tr(title) : title, { body: window.__tr ? window.__tr(body) : body }) } catch (e) { }
     }
   }
   if (dirty || Object.keys(keep).length !== Object.keys(LS.get('remFired', {})).length) LS.set('remFired', fired);
@@ -652,7 +652,7 @@ function luckyTick() {
   fired[key] = Date.now(); LS.set('remFired', fired);
   const L = dailyLucky(ictISO()), title = '🔮 เลขมงคลวันนี้มาแล้ว', body = `สีมงคลวัน${DAYFULL[L.wd]}: ${L.color[0]} · ${L.fortune}`;
   if (S.set.notif) addNotif(title, body); toast(title);
-  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }) } catch (e) { }
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(window.__tr ? window.__tr(title) : title, { body: window.__tr ? window.__tr(body) : body }) } catch (e) { }
 }
 setInterval(() => { remindTick(); luckyTick() }, 30000);
 setInterval(() => { try { if (!document.hidden && S.lottery !== 'thai' && botStale(S.lottery)) loadOther(S.lottery) } catch (e) { } }, 120000);   // เปิดแอปค้างไว้ช่วงรอผล: เช็กซ้ำเองเมื่อข้อมูลยังเก่า
@@ -983,7 +983,7 @@ const Voice = {
     n.value = d;
   },
   async nativeStart() {
-    try { await this.nat.start({ language: 'th-TH', maxResults: 1, partialResults: true, popup: false }); this.on = true }
+    try { await this.nat.start({ language: (S.set.lang === 'en' ? 'en-US' : 'th-TH'), maxResults: 1, partialResults: true, popup: false }); this.on = true }
     catch (e) { this.on = false; toast('เริ่มรับเสียงไม่ได้: ' + ((e && e.message) || e)) }
     this.btn();
   },
@@ -1009,7 +1009,7 @@ const Voice = {
       return this.nativeStart();
     }
     this.nat = null;
-    this.rec = new SR(); this.rec.lang = 'th-TH'; this.rec.continuous = true; this.rec.interimResults = true; this.on = true;
+    this.rec = new SR(); this.rec.lang = (S.set.lang === 'en' ? 'en-US' : 'th-TH'); this.rec.continuous = true; this.rec.interimResults = true; this.on = true;
     this.rec.onresult = e => {
       let txt = ''; for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + ' ';
       this.show(txt);
@@ -1177,6 +1177,7 @@ const VIEWS = {
     const th = (v, n) => `<button class="${S.set.theme === v ? BP : BS} flex-1" onclick="A.setTheme('${v}')">${n}</button>`;
     const tg = (k, on) => `<button onclick="A.toggle('${k}')" class="relative w-12 h-7 rounded-full transition ${on ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-600'}"><span class="absolute top-0.5 ${on ? 'left-6' : 'left-0.5'} w-6 h-6 rounded-full bg-white transition-all"></span></button>`;
     return `<div class="space-y-3">${secTitle('⚙️ ตั้งค่า')}
+      <div class="${CARD} space-y-2"><div class="font-semibold text-sm">ภาษา / Language</div><div class="flex gap-2"><button class="${S.set.lang !== 'en' ? BP : BS} flex-1" onclick="A.setLang('th')">ไทย</button><button class="${S.set.lang === 'en' ? BP : BS} flex-1" onclick="A.setLang('en')">English</button></div></div>
       <div class="${CARD} space-y-2"><div class="font-semibold text-sm">ธีม</div><div class="flex gap-2">${th('light', '☀️ สว่าง')}${th('dark', '🌙 มืด')}${th('auto', '🖥️ อัตโนมัติ')}</div>
         <div class="font-semibold text-sm pt-2">ขนาดตัวอักษร (${Math.round(S.set.scale * 100)}%)</div><input type="range" min="0.9" max="1.3" step="0.05" value="${S.set.scale}" class="w-full accent-teal-600" oninput="A.setScale(this.value)"></div>
       <div class="${CARD} space-y-3"><div class="flex justify-between items-center"><div><div class="font-semibold text-sm">การแจ้งเตือนในแอป</div><div class="text-xs text-slate-500">แจ้งเมื่อพบงวดใหม่/ถูกรางวัล</div></div>${tg('notif', S.set.notif)}</div>
@@ -1304,7 +1305,7 @@ async function clip(t) {
   }
 }
 function openShare(title, text, card) {
-  S.share = { text };
+  S.share = { text: window.__tr ? window.__tr(text) : text };
   openModal(`<div class="flex justify-between items-center mb-2"><div class="font-bold">${esc(title)}</div><button onclick="closeModal()" class="text-xl">✕</button></div>
     <pre class="whitespace-pre-wrap text-sm rounded-xl bg-slate-100 dark:bg-slate-700 p-3 max-h-40 overflow-auto" style="font-family:inherit">${esc(text)}</pre>
     ${appUrl() ? '' : `<div class="text-xs rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 p-2 mt-2">ยังไม่มีลิงก์แอป — ใส่ลิงก์เว็บที่คุณโฮสต์แอปไว้ได้ที่ <a class="underline" href="#settings" onclick="closeModal()">ตั้งค่า</a> เพื่อให้เพื่อนกดเข้าใช้ได้</div>`}
@@ -1493,6 +1494,7 @@ const A = {
   setShareUrl(v) { v = (v || '').trim(); if (v && !/^https?:\/\//.test(v)) return toast('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://'); S.set.shareUrl = v; saveSet(); toast('บันทึกลิงก์แล้ว') },
   /* settings / profile / notifs */
   setTheme(v) { S.set.theme = v; saveSet(); render() },
+  setLang(v) { S.set.lang = v === 'en' ? 'en' : 'th'; saveSet(); location.reload() },
   setScale(v) { S.set.scale = +v; saveSet(); applyTheme() },
   toggle(k) { S.set[k] = !S.set[k]; saveSet(); render() },
   statDay(d) { S.statDay = d; render() },
@@ -1611,5 +1613,258 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }) });
 }
 </script>
+<script>
+/* ---------- English UI (runtime translator) ----------
+   Thai is the source language. When Settings → Language = English, every Thai phrase shown on screen
+   (text, placeholders, titles, toasts, confirm boxes, share text, share-card canvas) is replaced by English
+   using the phrase table below (longest phrase wins). Switching language reloads the app. */
+(function () {
+  const lang = () => (typeof S !== 'undefined' && S.set && S.set.lang === 'en') ? 'en' : 'th';
+  if (lang() !== 'en') return;
+  const D = {
+    /* --- names --- */
+    'หวยรัฐบาลไทย': 'Thai Government Lottery', 'หวยลาวพัฒนา': 'Lao Development Lottery', 'ลาวพัฒนา': 'Lao Development',
+    'หวยฮานอยเฉพาะกิจ': 'Hanoi Extra', 'ฮานอยเฉพาะกิจ': 'Hanoi Extra', 'หวยฮานอยพิเศษ': 'Hanoi Special', 'ฮานอยพิเศษ': 'Hanoi Special',
+    'หวยฮานอยปกติ': 'Hanoi Regular', 'หวยฮานอย VIP': 'Hanoi VIP', 'ฮานอย VIP': 'Hanoi VIP', 'หวยฮานอย': 'Hanoi Lottery', 'ฮานอย': 'Hanoi',
+    'ปกติ (XSMB ทางการ)': 'Regular (official XSMB)', 'เฉพาะกิจ': 'Extra', 'พิเศษ': 'Special', 'ปกติ': 'Regular', 'ลาว': 'Lao', 'หวยไทย': 'Thai lottery',
+    'ผลหวย.com': 'Lottery results site',
+    /* --- prizes --- */
+    'ข้างเคียงรางวัลที่ 1': 'Near 1st prize', 'รางวัลที่ 1': '1st prize', 'รางวัลที่ 2': '2nd prize', 'รางวัลที่ 3': '3rd prize', 'รางวัลที่ 4': '4th prize', 'รางวัลที่ 5': '5th prize', 'รางวัลที่ 6': '6th prize', 'รางวัลที่ 7': '7th prize', 'รางวัลที่ 2-5': 'prizes 2-5', 'รางวัลที่': 'Prize ',
+    'รางวัลพิเศษ': 'Special prize', 'เลขหน้า 3 ตัว': 'First 3 digits', 'เลขท้าย 3 ตัว': 'Last 3 digits', 'เลขท้าย 2 ตัว': 'Last 2 digits', 'เลขท้าย 4 ตัว': 'Last 4 digits', 'เลขท้าย 4/3/2 ไม่สอดคล้องกัน': 'Last 4/3/2 digits are inconsistent',
+    'เลข 6 ตัว': '6 digits', 'เลข 4 ตัว': '4 digits', '2 ตัวบน': 'Top 2', '2 ตัวล่าง': 'Bottom 2', '3 ตัวบน': 'Top 3', 'ตัวบน': 'Top', 'ตัวล่าง': 'Bottom', 'ทางการ': 'Official', 'ท้าย 3': 'Last 3', 'ท้าย 2': 'Last 2',
+    'ตรงทั้งหมด': 'Exact match', 'ตรงเลขท้าย': 'Last-digits match', 'ตรงเลขหน้า': 'First-digits match',
+    'เลขรางวัล': 'Prize numbers', 'เงินรางวัล (บาท)': 'Prize money (THB)', 'เงินรางวัล': 'Prize money', 'รางวัลใหม่': 'New prize', '+ เพิ่มรางวัล': '+ Add prize', 'รีเซ็ตโครงสร้าง': 'Reset layout', 'สร้างอัตโนมัติ': 'Auto-generate',
+    'ผลรางวัลทั้งหมด —': 'All prizes —', 'ผลรางวัลทั้งหมด': 'All prizes', 'ผลรางวัลงวด': 'Results for draw', 'ผลรางวัล': 'Results', 'ผลที่บันทึกไว้': 'Saved results', 'ผลทุกรางวัลของแต่ละงวด': 'All prizes of each draw',
+    'รวมเงินรางวัลประมาณ': 'Estimated total prize money', 'ถูกรางวัล': 'Winner', 'ยังไม่ถูกรางวัล': 'No prize yet', 'ไม่ถูกรางวัล': 'No prize', 'ตรวจได้': 'can check',
+    /* --- months / days --- */
+    'มกราคม': 'January', 'กุมภาพันธ์': 'February', 'มีนาคม': 'March', 'เมษายน': 'April', 'พฤษภาคม': 'May', 'มิถุนายน': 'June', 'กรกฎาคม': 'July', 'สิงหาคม': 'August', 'กันยายน': 'September', 'ตุลาคม': 'October', 'พฤศจิกายน': 'November', 'ธันวาคม': 'December',
+    'ม.ค.': 'Jan', 'ก.พ.': 'Feb', 'มี.ค.': 'Mar', 'เม.ย.': 'Apr', 'พ.ค.': 'May', 'มิ.ย.': 'Jun', 'ก.ค.': 'Jul', 'ส.ค.': 'Aug', 'ก.ย.': 'Sep', 'ต.ค.': 'Oct', 'พ.ย.': 'Nov', 'ธ.ค.': 'Dec',
+    'อาทิตย์': 'Sunday', 'จันทร์': 'Monday', 'อังคาร': 'Tuesday', 'พฤหัสบดี': 'Thursday', 'พุธ': 'Wednesday', 'ศุกร์': 'Friday', 'เสาร์': 'Saturday',
+    'แดง': 'Red', 'เหลือง': 'Yellow', 'ชมพู': 'Pink', 'เขียว': 'Green', 'ส้ม': 'Orange', 'ฟ้า': 'Blue', 'ม่วง': 'Purple',
+    /* --- navigation / headings --- */
+    'LottoSnap หน้าแรก': 'LottoSnap Home', 'การแจ้งเตือนในแอป': 'In-app notifications', 'การแจ้งเตือน': 'Notifications', 'หน้าแรก': 'Home', 'กล้อง': 'Camera', 'ตรวจผล': 'Check', 'ประวัติ': 'History', 'โปรไฟล์': 'Profile', 'ตั้งค่า': 'Settings',
+    'LottoSnap — ตรวจผลรางวัลฟรี': 'LottoSnap — Free Lottery Results Checker',
+    'ถ่ายรูปสลากแล้วรู้ผลทันที ตรวจหวยรัฐบาลไทย ลาวพัฒนา ฮานอย ฟรี ไม่มีการซื้อขายหรือพนัน': 'Snap your ticket and see results fast. Check Thai, Lao and Hanoi lottery results. Free. No ticket sales or gambling.',
+    'ถ่ายรูปสลากแล้วรู้ผลทันที ตรวจได้หลายใบพร้อมกัน ฟรี ไม่มีการซื้อขายหรือพนัน': 'Snap your ticket and see results fast. Check many tickets at once. Free. No ticket sales or gambling.',
+    'ฟรี · ตรวจผลรางวัลอย่างเดียว · ไม่มีการซื้อขายหรือพนัน': 'Free · Results checking only · No ticket sales or gambling',
+    'ตรวจผลรางวัลฟรี': 'Free results checker', 'เลือกประเภทหวยฮานอยที่จะตรวจ': 'Choose which Hanoi lottery to check',
+    'ยินดีต้อนรับสู่ LottoSnap': 'Welcome to LottoSnap', 'ยินดีต้อนรับ 👋': 'Welcome 👋', 'เริ่มจากถ่ายภาพสลาก อัปโหลดรูป หรือกรอกเลขได้เลย': 'Start by taking a photo of your ticket, uploading a picture, or typing the numbers.',
+    'ฉันเข้าใจและยอมรับ': 'I understand and accept',
+    'ไม่มีการซื้อขายสลากหรือการพนันใด ๆ ข้อมูลอาจคลาดเคลื่อน โปรดยืนยันกับประกาศอย่างเป็นทางการเสมอ และตรวจเลขที่สแกนได้ให้ตรงกับสลากก่อนกดตรวจ': 'There is no ticket selling or gambling of any kind. Data may be inaccurate, so always confirm with the official announcement and make sure scanned numbers match your ticket before checking.',
+    'LottoSnap เป็นแอปฟรี ใช้ตรวจผลรางวัลเท่านั้น ไม่มีการซื้อขายสลากหรือการพนันใด ๆ · ผลที่ถูกต้องให้ยึดประกาศอย่างเป็นทางการ ·': 'LottoSnap is a free app for checking results only. No ticket sales or gambling of any kind · Official announcements are the final word ·',
+    'แอปนี้': 'This app', 'และใช้': 'and uses',
+    /* --- home --- */
+    'ดูผลทั้งหมด': 'View all results', '📤 แชร์ผล': '📤 Share', '📅 ตรวจงวดย้อนหลัง': '📅 Past draws', '✍️ กรอกผลเอง': '✍️ Enter results', 'ทางลัด': 'Shortcuts',
+    'ถ่ายภาพจากกล้อง': 'Take a photo', 'กรอกตัวเลข': 'Type numbers', 'ใช้เสียง': 'Use voice', 'สายมู — เลขมงคลวันนี้ & ทำนายฝัน': 'Lucky — daily lucky numbers & dream reading', 'เปิดดูได้ทุกวัน · เพื่อความบันเทิง': 'Open daily · for fun',
+    'ประวัติล่าสุด': 'Recent history', 'ดูทั้งหมด': 'View all', 'ยังไม่มีประวัติการตรวจ': 'No checks yet',
+    'โหลดผลรางวัลไม่สำเร็จ': 'Could not load results', 'ยังไม่มีผลรางวัลของ': 'No results yet for', 'ลองโหลดใหม่ หรือทดสอบการตรวจด้วยข้อมูลตัวอย่าง': 'Reload, or try the checker with sample data',
+    'ลองโหลดใหม่': 'Reload', 'ลองใหม่': 'Try again', '— ลองใหม่ หรือกรอกผลเอง': '— try again or enter results manually', 'ยังไม่มีผลรางวัล': 'No results yet',
+    '🌐 ดึงผลจากเว็บ': '🌐 Fetch from web', '🧪 ใช้ข้อมูลตัวอย่าง': '🧪 Use sample data', '⚙️ เชื่อมบอทดึงผลอัตโนมัติ': '⚙️ Connect auto-fetch bot', 'ยังไม่ได้กรอกเลขรางวัล': 'No prize numbers entered',
+    'ข้อมูลจาก API': 'Data from API', 'จากบอท': 'From bot', 'ดึงจากเว็บ': 'From web', 'ชุดข้อมูลชุมชน': 'Community dataset', 'ตัวอย่าง': 'Sample', 'กรอกเอง': 'Manual',
+    'ข้อมูลจากชุดข้อมูลชุมชน (CC BY 4.0) อาจล่าช้ากว่าประกาศจริง — โปรดยืนยันกับ': 'Community dataset (CC BY 4.0) may lag behind official announcements — please confirm with',
+    'อาจคลาดเคลื่อนหรือล่าช้า — โปรดยืนยันกับประกาศของผู้ออกสลาก': 'may be inaccurate or delayed — please confirm with the official announcement', '— ข้อมูลจาก': '— data from', 'ดึงอัตโนมัติจาก': 'Auto-fetched from',
+    'ผลใหม่': 'New results', '🎉 งวดใหม่ออกแล้ว': '🎉 New draw is out', 'พร้อมตรวจแล้ว': 'ready to check', '📥 ผลใหม่': '📥 New results',
+    '🧪 โหมดข้อมูลตัวอย่าง': '🧪 Sample data mode', '— ตัวเลขชุดนี้ไม่ใช่ผลรางวัลจริง และจะไม่บันทึกลงประวัติ': '— these numbers are not real results and will not be saved to history', 'ใส่เลขตัวอย่าง': 'Insert sample numbers', 'ออกจากโหมดตัวอย่าง': 'Exit sample mode',
+    'โหมดข้อมูลตัวอย่าง — ไม่ใช่ผลรางวัลจริง': 'Sample data mode — not real results', 'ข้อมูลตัวอย่างแชร์ไม่ได้ — ไม่ใช่ผลรางวัลจริง': 'Sample data cannot be shared — not real results',
+    /* --- camera --- */
+    '📷 ถ่ายภาพสลาก': '📷 Photograph ticket', 'กดเปิดกล้อง (มีโฆษณาคั่นก่อนใช้งาน)': 'Tap to open the camera (an ad may show first)', 'เปิดกล้อง': 'Open camera', 'จัดเลขบนสลากให้อยู่ในกรอบ · QR จะถูกอ่านอัตโนมัติ': 'Fit the ticket numbers inside the frame · QR codes are read automatically',
+    '📸 ถ่าย + อ่านเลข': '📸 Snap + read numbers', 'ไฟแฟลช': 'Flash', 'ปิดกล้อง': 'Close camera', 'เบราว์เซอร์นี้ไม่รองรับกล้อง (ต้องใช้ HTTPS)': 'This browser does not support the camera (HTTPS required)', 'เปิดกล้องไม่ได้:': 'Cannot open camera:',
+    'QR (สด):': 'QR (live):', 'กล้องยังไม่พร้อม': 'Camera not ready', 'แสงน้อยเกินไป — เปิดไฟหรือกดปุ่ม 🔦': 'Too dark — turn on a light or tap 🔦', 'แสงจ้า/สะท้อนมากเกินไป — เอียงสลากเล็กน้อย': 'Too bright / glare — tilt the ticket slightly',
+    'ภาพเบลอ — ถือนิ่ง ๆ ให้โฟกัสแล้วถ่ายใหม่': 'Blurry — hold steady, let it focus, then retake', 'ภาพจากกล้อง': 'Camera image', 'ไม่พบในกรอบ — ลองอ่านทั้งภาพ': 'Nothing found in the frame — trying the whole image', 'ทั้งภาพ': 'whole image',
+    'อุปกรณ์นี้ไม่รองรับไฟแฟลชผ่านเว็บ': 'This device does not support the flash on the web', 'เปิดไฟแฟลชไม่ได้': 'Cannot turn on the flash',
+    'โหลด Tesseract.js ไม่สำเร็จ (ตรวจอินเทอร์เน็ต)': 'Could not load Tesseract.js (check your internet)', ': กำลังอ่าน QR…': ': reading QR…', 'พบ QR code': 'QR code found', 'OCR ผิดพลาด:': 'OCR error:',
+    'ไม่พบเลขที่ความยาวตรงกับสลาก — ลองถ่ายให้ชัด ตรง แสงพอ หรือกรอกเอง': 'No number of the right length found — retake with a clear, straight, well-lit photo, or type it',
+    'บางหลักอ่านไม่ตรงกันทุกครั้ง — ตรวจเลขที่มีเครื่องหมาย ⚠️ กับสลากจริง': 'Some digits were read inconsistently — check the numbers marked ⚠️ against your ticket', 'อ่านได้ไม่ตรงกันทุกครั้ง/ไม่มั่นใจ': 'Read inconsistently / not sure',
+    'เลขที่อ่านได้': 'Numbers read', '(เลือกได้อีก': '(can select', ' ใบ)': ' more)', '⚠️ ตรวจ': '⚠️ Check', 'ลบ': 'Delete',
+    '⚠️ ความแม่นยำของ OCR ขึ้นกับคุณภาพภาพ กรุณาเทียบกับสลากจริงและแก้ไขตัวเลขให้ถูกต้องก่อนกดตรวจผล': '⚠️ OCR accuracy depends on image quality. Please compare with your real ticket and correct the numbers before checking.',
+    'ยังไม่มีเลข — สแกนหรือเพิ่มเลขเอง': 'No numbers yet — scan or add one', '➕ เพิ่มที่เลือกลงรายการตรวจ': '➕ Add selected to check list', '+ เพิ่มเลขเอง': '+ Add number', 'ล้าง': 'Clear', 'ไปหน้าตรวจผล (': 'Go to results check (', ') ▶': ') ▶', 'ข้อความดิบที่อ่านได้': 'Raw text read',
+    /* --- voice --- */
+    'กำลังฟัง…': 'Listening…', 'เริ่มรับเสียงไม่ได้:': 'Cannot start voice input:', 'แอปยังไม่มีปลั๊กอินรับเสียง (speech-recognition) — ติดตั้งแล้ว npx cap sync': 'Speech-recognition plugin not installed in this app',
+    'เบราว์เซอร์นี้ไม่รองรับการรับเสียง (ลอง Chrome/Edge/Safari)': 'This browser does not support voice input (try Chrome/Edge/Safari)', '🎤 พูดตัวเลข': '🎤 Speak numbers', 'พูดทีละหลัก เช่น': 'Say one digit at a time, e.g.', 'หนึ่ง สอง สาม สี่ ห้า หก': 'one two three four five six',
+    'ระบบจะแปลงเป็นตัวเลข แล้วให้คุณตรวจ/แก้ก่อนเพิ่ม': 'It is converted to digits and you can review/edit before adding', 'เลขที่ได้ (แยกหลายใบด้วยเว้นวรรค)': 'Numbers heard (separate tickets with spaces)', '⏹ หยุด': '⏹ Stop', '➕ เพิ่ม': '➕ Add', 'ปิด': 'Close',
+    'เครื่องนี้ไม่มีบริการรับเสียง (ต้องมีแอป Google / Google Speech)': 'This device has no speech service (Google app / Google Speech required)', 'ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน — เปิดที่ ตั้งค่า': 'Microphone not allowed — enable it in Settings',
+    'เปิดการรับเสียงไม่ได้:': 'Cannot start voice input:', 'เสียงผิดพลาด:': 'Voice error:', '🎤 พูดอีกครั้ง': '🎤 Speak again', 'ยังไม่มีตัวเลข': 'No digits yet', '🎤 พูดเลข': '🎤 Speak numbers',
+    'ไม่มีเลข': 'No number',
+    /* --- check --- */
+    '✅ ตรวจผลรางวัล': '✅ Check results', 'เปลี่ยนงวด': 'Change draw', 'เลขสลาก': 'Ticket numbers', '(สูงสุด': '(max', '+ เพิ่มใบ': '+ Add ticket', '🔍 ตรวจผลทั้งหมด': '🔍 Check all', '📤 แชร์ผลรางวัลนี้ให้เพื่อน (LINE / Facebook)': '📤 Share these results with friends (LINE / Facebook)',
+    'ผลรางวัลทั้งหมด — งวด': 'All prizes — draw', 'ตรวจสอบ': 'Check', 'รวม': 'Total', '✅ ถูกรางวัล': '✅ Winners', '❌ ไม่ถูก': '❌ Not winning', '🎉 ถูกรางวัล': '🎉 Winner', 'ตรวจผลเสร็จแล้ว': 'Check complete', '· ตรวจ': '· checked', 'ถูก': 'won', 'ไม่ถูก': 'did not win',
+    'กรอกเลขสลากก่อน': 'Enter ticket numbers first', 'เลขสลากไทยต้องมี 6 หลัก:': 'Thai tickets need 6 digits:', 'เลขสั้นเกินไป': 'Number too short', 'ยืนยันเลขที่สแกน/พูดได้': 'Confirm the scanned/spoken numbers', 'เทียบกับสลากจริงทีละหลัก แก้ไขได้ในช่องด้านล่าง': 'Compare digit by digit with your ticket; edit below',
+    'ยกเลิก': 'Cancel', 'ยืนยันและตรวจผล': 'Confirm and check', 'ยังไม่ได้เลือกเลข': 'No number selected', 'เพิ่มได้': 'You can add', 'เลขในรายการ': 'Numbers in list', 'ยังไม่มีผลรางวัล — เลือกงวดหรือกรอกผลเองก่อน': 'No results yet — pick a draw or enter results first',
+    'ใบแล้ว — ตรวจเลขให้ตรงสลากก่อนกดตรวจผล': 'added — make sure the numbers match your ticket before checking', 'เปิดรูปไม่ได้': 'Cannot open image', 'เพิ่ม': 'Add', 'โปรดตรวจเลขก่อนกดตรวจผล': 'please verify the numbers before checking', 'ยังไม่ได้ตรวจในเซสชันนี้': 'Nothing checked in this session',
+    '🧾 ที่ตรวจในเซสชัน': '🧾 Checked this session', '🗑️ ลบประวัติการตรวจทั้งหมด': '🗑️ Delete all check history', 'ลบรายการ': 'Delete entry', 'เอง': 'manually',
+    /* --- history / stats --- */
+    '📊 ประวัติ': '📊 History', '📊 สถิติหวยที่ออก': '📊 Draw statistics', 'โหลดผลย้อนหลัง 30 งวดล่าสุดเพื่อดูสถิติ': 'Load the last 30 draws to see statistics', 'กำลังโหลด…': 'Loading…', 'โหลดสถิติ': 'Load statistics', 'โหลดสถิติไม่สำเร็จ': 'Could not load statistics', 'โหลดสถิติไม่สำเร็จ:': 'Could not load statistics:',
+    'ยังไม่มีผลที่บันทึกไว้ — กรอกผลรางวัลที่หน้าแรก': 'No saved results — enter results on the Home page', 'ยังไม่มีผลที่บันทึกไว้': 'No saved results yet', 'ยังไม่มีข้อมูล': 'No data yet', 'ไม่มีข้อมูล': 'No data',
+    'สถิติเพื่อดูข้อมูลย้อนหลังเท่านั้น ผลแต่ละงวดเป็นอิสระต่อกัน ตัวเลขที่เคยออกบ่อยไม่ได้ทำให้ออกอีก และไม่สามารถใช้ทำนายผลรางวัลได้': 'Statistics are for looking back only. Each draw is independent; numbers that came up often are no more likely to come up again, and statistics cannot predict results.',
+    'ตัวอย่างมีเพียง': 'Only', 'งวด — ความถี่ในช่วงสั้นผันผวนตามธรรมชาติ ยังไม่มีความหมายทางสถิติ': 'draws in the sample — short-term frequency fluctuates naturally and is not statistically meaningful', 'แยกตามวัน': 'By day', 'ทั้งหมด': 'All',
+    'เลขท้าย 2 ตัวที่ออกบ่อย (': 'Most frequent last-2 numbers (', 'เลขท้าย 3 ตัวที่ออกบ่อย': 'Most frequent last-3 numbers', 'ความถี่ของแต่ละหลักในเลขท้าย 2 ตัว': 'Digit frequency in last-2 numbers',
+    '🗑️ ลบผลที่บันทึกของ': '🗑️ Delete saved results for', 'ลบงวดนี้': 'Delete this draw', 'ตรวจงวดย้อนหลัง': 'Past draws', 'งวดล่าสุด': 'Latest draw', 'กำลังโหลดรายการ…': 'Loading list…', 'โหลดเพิ่ม': 'Load more', 'โหลดรายการไม่สำเร็จ:': 'Could not load list:', 'กำลังโหลดผล…': 'Loading results…', 'โหลดไม่สำเร็จ:': 'Could not load:',
+    'รายการเปลี่ยนไปแล้ว เปิดใหม่อีกครั้ง': 'The list changed, please reopen', '⬇️ ดึงผลย้อนหลัง 14 วันจากเว็บ': '⬇️ Fetch the past 14 days from the web', 'ใช้อยู่': 'In use', '🎟️ ผล': '🎟️ Results',
+    /* --- notifications / profile --- */
+    '🔔 การแจ้งเตือน': '🔔 Notifications', 'อ่านทั้งหมด': 'Mark all read', 'ล้างทั้งหมด': 'Clear all', 'ไม่มีการแจ้งเตือน': 'No notifications', 'การแจ้งเตือนในแอปจะทำงานเมื่อเปิดแอปและพบงวดใหม่/ผลการตรวจ (เปิด-ปิดได้ที่ตั้งค่า)': 'In-app notifications appear when the app is open and a new draw or check result is found (toggle in Settings)',
+    '👤 โปรไฟล์': '👤 Profile', 'ชื่อเล่น': 'Nickname', '📷 อัปโหลดรูป': '📷 Upload photo', 'เลือกอวาตาร์': 'Choose avatar', 'ใบที่เคยตรวจ': 'Tickets checked', 'ใบที่ถูกรางวัล': 'Winning tickets', 'บันทึกชื่อแล้ว': 'Name saved',
+    /* --- settings --- */
+    '⚙️ ตั้งค่า': '⚙️ Settings', 'ภาษา / Language': 'Language', 'ธีม': 'Theme', '☀️ สว่าง': '☀️ Light', '🌙 มืด': '🌙 Dark', '🖥️ อัตโนมัติ': '🖥️ Auto', 'ขนาดตัวอักษร (': 'Font size (',
+    'แจ้งเมื่อพบงวดใหม่/ถูกรางวัล': 'Notify on new draws / wins', 'ปรับภาพก่อน OCR': 'Enhance image before OCR', 'ขาวดำ + เพิ่มคอนทราสต์ ช่วยให้อ่านแม่นขึ้น': 'Black & white + more contrast improves reading accuracy',
+    '⏰ เตือนใกล้เวลาออกผล': '⏰ Draw-time reminders', 'เตือนก่อนถึงเวลา และอีกครั้งเมื่อถึงเวลา (เวลาไทย) — ทำงานเฉพาะตอนเปิดแอปค้างไว้': 'Reminds you before the draw and again at draw time (Thai time) — works only while the app is open', 'เตือนล่วงหน้า': 'Remind in advance',
+    'วัน/เวลาเริ่มต้นเป็นค่าประมาณที่ยังไม่ได้ยืนยันกับผู้ออกสลาก (หวยไทยอาจเลื่อนเมื่อติดวันหยุด) — ตรวจกับประกาศจริงแล้วแก้ให้ตรง · ถ้าต้องการเตือนแม้ปิดแอป ใช้ NOTIFY_WEBHOOK ของบอท (ดู README)': 'Default days/times are estimates not confirmed with the lottery operator (Thai draws may move for holidays) — check against the official announcement and edit. For reminders when the app is closed, use the bot NOTIFY_WEBHOOK (see README).',
+    'ทดสอบการเตือน': 'Test reminder', '⏰ ทดสอบการเตือน': '⏰ Test reminder', 'ถ้าเห็นข้อความนี้ การเตือนในแอปทำงานปกติ': 'If you can see this, in-app reminders are working', 'วันที่': 'Dates', 'วัน': 'day(s)',
+    '🌐 ดึงผลจากเว็บโดยตรง': '🌐 Fetch results from web directly', 'ฮานอย (xosodaiphat.com สำรอง xosominhngoc.com) · ลาวพัฒนา (lottery.kapook.com)': 'Hanoi (xosodaiphat.com, backup xosominhngoc.com) · Lao Development (lottery.kapook.com)',
+    'เบราว์เซอร์อ่านเว็บอื่นตรง ๆ ไม่ได้ จึงต้องผ่านพร็อกซี — ทางที่เสถียรคือพร็อกซีของคุณเอง (Cloudflare Worker ฟรี ดู cf-worker.js ในชุดบอท) ใส่ URL ตามรูปแบบ': 'The browser cannot read other sites directly, so a proxy is needed — the most reliable is your own (a free Cloudflare Worker, see cf-worker.js in the bot kit). Enter a URL like',
+    'ใช้พร็อกซีสาธารณะของบุคคลที่สามเป็นตัวสำรอง (ไม่เสถียร และผู้ให้บริการเห็น URL ของหน้าผลรางวัลที่ดึง — ไม่ส่งข้อมูลส่วนตัวของคุณ)': 'Use third-party public proxies as a backup (unreliable; the provider sees the URL of the results page fetched — none of your personal data is sent)',
+    'แหล่งข้อมูลหวยไทย (API)': 'Thai lottery data source (API)', 'เว้นว่าง = ใช้ชุดข้อมูลชุมชนในตัว (หวยไทยย้อนหลังทุกงวด) · ถ้ามีบอทของคุณเอง ใส่ URL ที่มี /latest /list/': 'Leave empty = use the built-in community dataset (all past Thai draws) · if you have your own bot, enter a URL that has /latest /list/',
+    'เว้นว่าง = ใช้ชุดข้อมูลชุมชนในตัว': 'Leave empty = use the built-in community dataset', 'ใช้ชุดข้อมูลในตัว': 'Use built-in data', 'ทดสอบ/โหลดใหม่': 'Test / reload', '🔎 ทดสอบการเชื่อมต่อ': '🔎 Test connection', 'สำหรับหวยอีก 4 ชนิด': 'for the other 4 lottery types', '{หน้า}': '{page}', '{ชนิดหวย}': '{type}', 'หน้า': 'Page', 'ชนิดหวย': 'Lottery type', 'และ /other/': 'and /other/',
+    'ลิงก์แอป (สำหรับแชร์/ชวนเพื่อน)': 'App link (for sharing / inviting friends)', 'เว้นว่างไว้ = ใช้ลิงก์หลักของ LottoSnap (': 'Leave empty = use the main LottoSnap link (', ') แนบในข้อความแชร์และชวนเพื่อนให้อัตโนมัติ — ใส่ลิงก์อื่นเฉพาะถ้าคุณโฮสต์แอปไว้เอง': ') attached automatically to share and invite messages — enter another link only if you host the app yourself',
+    '🤝 ชวนเพื่อนใช้ LottoSnap': '🤝 Invite friends to LottoSnap', 'ℹ️ เกี่ยวกับแอป': 'ℹ️ About the app', '🗑️ ลบข้อมูลทั้งหมดในเครื่อง': '🗑️ Delete all data on this device', 'ไม่ระบุ': 'Not set',
+    'ลบข้อมูลทั้งหมดในเครื่อง (ประวัติ, ผลที่กรอก, โปรไฟล์, ตั้งค่า)?': 'Delete all data on this device (history, entered results, profile, settings)?',
+    /* --- lucky (สายมู) --- */
+    '🔮 สายมู': '🔮 Lucky', 'เลขมงคลประจำวัน': 'Daily lucky numbers', 'เลขมงคลวันนี้มาแล้ว': 'Today\'s lucky numbers are here', '🔮 เลขมงคลวันนี้มาแล้ว': '🔮 Today\'s lucky numbers are here', 'สีมงคลวันนี้:': 'Lucky color today:', '· สีวันเกิดของคุณ:': '· your birthday color:', 'สีมงคลวัน': 'Lucky color of',
+    '🔥 เปิดดูต่อเนื่อง': '🔥 Opened', 'วัน': 'days', 'วันเกิดของคุณ': 'Your birthday', '(เก็บในเครื่องเท่านั้น)': '(stored on this device only)',
+    'เลขมงคลประจำวันสุ่มจากวันที่ (และวันเกิดถ้าระบุ) ใช้เพื่อความบันเทิงและเป็นกำลังใจเท่านั้น ไม่ใช่การทำนายผลรางวัล และไม่มีผลต่อการออกรางวัลใด ๆ — ผลหวยออกโดยการสุ่ม ไม่มีเลขใดมีโอกาสมากกว่ากัน': 'Daily lucky numbers are generated from the date (and your birthday if provided) for entertainment and encouragement only. They do not predict results and have no effect on any draw — lottery results are random and no number is more likely than another.',
+    '🌙 ทำนายฝัน': '🌙 Dream reading', 'เล่าฝันสั้น ๆ เช่น ฝันเห็นงูใหญ่ในน้ำ': 'Briefly describe your dream, e.g. a big snake in water', 'ดู': 'Look up', 'ฝันถึง “': 'Dreamed of “', 'เลขที่เกี่ยวข้องตามความเชื่อ': 'Numbers associated by folk belief',
+    'ยังไม่พบคำที่ตรงในตำราตัวอย่าง — ลองใช้คำสั้น ๆ เช่น งู ปลา น้ำ หรือเพิ่มความหมายของคุณเองด้านล่าง': 'No matching word in the sample dictionary — try short Thai words such as งู (snake), ปลา (fish), น้ำ (water), or add your own below',
+    '+ เพิ่มความหมายของฉันเอง': '+ Add my own meaning', 'คำ เช่น นาฬิกา': 'Word, e.g. นาฬิกา', 'ความหมาย': 'Meaning', 'เลข 12 21': 'Numbers 12 21', 'บันทึก': 'Save', 'ความหมายที่ฉันเพิ่มเอง': 'My own meanings', 'ใส่คำและเลขอย่างน้อย 1 ชุด': 'Enter a word and at least one number',
+    'ชุดเริ่มต้นเป็นรายการตัวอย่างที่ผู้พัฒนารวบรวมแบบหลวม ๆ ตามคำเล่าขานทั่วไป ไม่ใช่ตำราอ้างอิงและแต่ละสำนักให้เลขไม่ตรงกัน ใช้เพื่อความสนุกเท่านั้น ไม่มีผลต่อรางวัล': 'The starter set is a loose sample list based on common folklore, not a reference book; different traditions give different numbers. For fun only — no effect on prizes.',
+    '🔔 เตือนเลขมงคลประจำวัน': '🔔 Daily lucky-number reminder', 'เตือนทุกเช้าเวลาที่ตั้ง (ต้องเปิดแอปค้างไว้)': 'Remind every morning at the set time (the app must stay open)',
+    /* --- about --- */
+    'ℹ️ เกี่ยวกับ LottoSnap': 'ℹ️ About LottoSnap', 'ข้อความปฏิเสธความรับผิดชอบ': 'Disclaimer', 'LottoSnap เป็นแอป': 'LottoSnap is a ', 'ฟรี': '\u200bfree', 'สำหรับ': ' app for ', 'ตรวจผลรางวัลเท่านั้น': '\u200bchecking results only. ', 'วิธีทำงาน': 'How it works',
+    'ไม่มีการซื้อขายสลาก ไม่รับพนัน ไม่ทำนายผลรางวัลใด ๆ (ส่วน “สายมู” เป็นเนื้อหาเพื่อความบันเทิง ไม่มีผลต่อการออกรางวัล) ข้อมูลจาก API/การอ่านภาพอาจคลาดเคลื่อน โปรดยืนยันกับประกาศอย่างเป็นทางการของผู้ออกสลากทุกครั้งก่อนดำเนินการใด ๆ ผู้พัฒนาไม่รับผิดชอบความเสียหายจากการใช้ข้อมูลในแอป สถิติย้อนหลังไม่ช่วยทำนายผลรางวัล': 'No ticket sales, no betting, no prediction of results. (“Lucky” is entertainment only and has no effect on draws.) Data from APIs/image reading may be inaccurate; always confirm with the official announcement before acting. The developer is not liable for damages from using information in the app. Past statistics do not help predict results.',
+    'ถ่ายภาพสลาก → อ่าน QR (jsQR) และตัวเลข 0-9 (Tesseract.js) โดยไม่สลับลำดับ': 'Photograph the ticket → read the QR (jsQR) and digits 0-9 (Tesseract.js) without reordering',
+    'ทุกเลขต้องให้คุณตรวจ/แก้ไขก่อนกดตรวจผล': 'You must review/edit every number before checking', '1 ใบถูกได้หลายรางวัลพร้อมกัน เช่น รางวัลที่ 5 + เลขท้าย 2 ตัว': 'One ticket can win several prizes at once, e.g. 5th prize + last 2 digits',
+    'ข้อมูลทั้งหมดเก็บในเครื่องของคุณ ภาพไม่ถูกอัปโหลดไปไหน (OCR ทำงานบนเบราว์เซอร์)': 'All data stays on your device. Images are not uploaded anywhere (OCR runs on-device).', 'แหล่งข้อมูลผลรางวัล': 'Result data sources', 'หวยไทย: ชุดข้อมูลชุมชน': 'Thai lottery: community dataset',
+    '(CC BY 4.0, ที่มา huayreview.net และประกาศของ สลก.) อัปเดตตามผู้ดูแลชุดข้อมูล อาจล่าช้ากว่าประกาศจริง — ตรวจกับ glo.or.th ทุกครั้ง หรือใช้บอทส่วนตัวของคุณ': '(CC BY 4.0, from huayreview.net and Government Lottery Office announcements) updated by the dataset maintainers and may lag the official announcement — always check glo.or.th, or use your own bot',
+    'ค้นหา API เพิ่มเติม:': 'More APIs:', 'ลาวพัฒนา + ฮานอย (ปกติ/พิเศษ/VIP/เฉพาะกิจ):': 'Lao Development + Hanoi (Regular/Special/VIP/Extra):', '(API ฟรี) — ผลอ้างอิงประกาศของผู้ออกรางวัล การขึ้นเงินรางวัลต้องยึดประกาศทางการเท่านั้น': '(free API) — results refer to the issuer\'s announcement; claiming prizes must follow official announcements only',
+    'ฮานอย: xosodaiphat.com (สำรอง xosominhngoc.com) · ลาวพัฒนา: lottery.kapook.com (ดึงผ่านบอท/พร็อกซีของคุณ หรือกรอกเองได้)': 'Hanoi: xosodaiphat.com (backup xosominhngoc.com) · Lao Development: lottery.kapook.com (via your bot/proxy, or enter manually)',
+    '· งวด': '· draw',
+    /* --- share --- */
+    'แชร์ผลรางวัล': 'Share results', 'ชวนเพื่อนใช้ LottoSnap': 'Invite friends to LottoSnap', 'ชวนเพื่อน': 'Invite friends', 'ส่งลิงก์ผ่าน LINE / Facebook': 'Send the link via LINE / Facebook', '📲 แชร์ผ่านเครื่อง': '📲 Share via device', '📋 คัดลอกข้อความ': '📋 Copy text', '🖼️ แชร์เป็นภาพการ์ดผลรางวัล': '🖼️ Share as result card image',
+    '✅ ตรวจผลฟรีด้วย LottoSnap': '✅ Check results free with LottoSnap', 'ตรวจผลฟรีด้วย LottoSnap': 'Check results free with LottoSnap', '⚠️ ผลอาจคลาดเคลื่อน โปรดยืนยันกับประกาศอย่างเป็นทางการ': '⚠️ Results may be inaccurate — please confirm with the official announcement', 'ผลอาจคลาดเคลื่อน โปรดยืนยันกับประกาศอย่างเป็นทางการ': 'Results may be inaccurate — please confirm with the official announcement',
+    '🎟️ ตรวจหวยฟรีด้วย LottoSnap — ถ่ายรูปสลากแล้วรู้ผลทันที ตรวจได้หลายใบพร้อมกัน ไม่มีการซื้อขายและไม่มีพนัน': '🎟️ Check lottery results free with LottoSnap — snap your ticket, check many at once. No sales, no gambling.',
+    'ติดตั้งแอปแล้ว': 'App installed', '📲 ติดตั้งเป็นแอปบนโทรศัพท์': '📲 Install as a phone app', 'ติดตั้งแอป LottoSnap': 'Install LottoSnap', 'iPhone: เปิดหน้านี้ใน Safari → แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) →': 'iPhone: open this page in Safari → tap Share (square with arrow) →', 'เพิ่มลงในหน้าจอโฮม': 'Add to Home Screen',
+    'Android: เปิดใน Chrome → เมนู ⋮ →': 'Android: open in Chrome → menu ⋮ →', 'ติดตั้งแอป': 'Install app', 'หรือ': 'or', 'เพิ่มลงในหน้าจอหลัก': 'Add to Home screen', 'ยังไม่มีลิงก์แอป — ใส่ลิงก์เว็บที่คุณโฮสต์แอปไว้ได้ที่': 'No app link yet — enter the link where you host the app in', 'เพื่อให้เพื่อนกดเข้าใช้ได้': 'so friends can open it',
+    'ยังไม่มีผลรางวัลให้แชร์': 'No results to share yet', 'คัดลอกข้อความแล้ว — ถ้าช่องข้อความใน LINE ว่าง ให้กดวางได้เลย': 'Text copied — if the LINE message box is empty, just paste', 'เปิด LINE แล้ว (คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกข้อความเอง)': 'LINE opened (could not auto-copy — please copy the text yourself)',
+    'คัดลอกข้อความแล้ว — วางในช่องโพสต์ Facebook ได้เลย': 'Text copied — paste it into your Facebook post', 'เปิด Facebook แล้ว (คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกข้อความเอง)': 'Facebook opened (could not auto-copy — please copy the text yourself)', 'คัดลอกแล้ว': 'Copied', 'คัดลอกไม่ได้ ลองเลือกข้อความเอง': 'Could not copy — try selecting the text yourself',
+    'บันทึกภาพแล้ว — นำไปโพสต์ใน LINE / Facebook ได้เลย': 'Image saved — post it to LINE / Facebook', 'ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://': 'The link must start with http:// or https://', 'บันทึกลิงก์แล้ว': 'Link saved',
+    /* --- manual entry / confirms / toasts --- */
+    '✍️ กรอกผลรางวัล —': '✍️ Enter results —', 'กรอกตามประกาศอย่างเป็นทางการ แยกหลายเลขด้วยเว้นวรรคหรือจุลภาค · ผลจะถูกบันทึกในเครื่อง': 'Enter as officially announced; separate numbers with spaces or commas · results are saved on this device', 'งวด/วันที่ (เช่น 16 พ.ย. 2569 หรือ รอบ 12:00)': 'Draw / date (e.g. 16 Nov 2026 or round 12:00)',
+    'เลขลาวพัฒนา 6 หลัก (หรือ 4 หลักท้าย)': 'Lao Development 6-digit number (or last 4 digits)', 'ใส่เลข 6 หลัก (หรือ 4 หลักท้าย)': 'Enter 6 digits (or last 4)', 'บันทึกผลรางวัลแล้ว': 'Results saved', 'ลบรายการตรวจนี้?': 'Delete this check?', 'ลบแล้ว': 'Deleted', 'ลบประวัติการตรวจทั้งหมด?': 'Delete all check history?',
+    'ลบผลงวด': 'Delete results for draw', 'ออกจากเครื่อง? (ผลที่ดึงจากเว็บ/บอทจะไม่ถูกดึงกลับมาอีก)': 'from this device? (results fetched from the web/bot will not be fetched again)', 'ลบผลที่บันทึกของ': 'Delete saved results for', 'งวด?': 'draws?', 'ทั้งหมด': 'all',
+    'บันทึกพร็อกซีแล้ว': 'Proxy saved', 'บันทึกแล้ว': 'Saved', 'เปิดเตือนแล้ว — ต้องเปิดแอปค้างไว้จึงจะเตือน': 'Reminders on — the app must stay open to remind you', 'ยังไม่ได้ตั้ง URL ของบอท — ตอนนี้ใช้ชุดข้อมูลชุมชน': 'Bot URL not set — currently using the community dataset', 'กำลังทดสอบ…': 'Testing…',
+    'เชื่อมต่อได้ ✅ ที่:': 'Connected ✅ at:', '· index: หวยไทยล่าสุด': '· index: latest Thai draw', '· อื่น ๆ:': '· others:', '❌ เชื่อมต่อไม่ได้:': '❌ Could not connect:', 'บันทึกแหล่งข้อมูลแล้ว': 'Data source saved',
+    /* --- reminders (in-app) --- */
+    '⏰ ใกล้ถึงเวลาออกผล': '⏰ Draw time is near', '🔔 ถึงเวลาออกผล': '🔔 Draw time', 'แล้ว': 'now', 'อีกประมาณ': 'about', 'นาที — เตรียมสลากของคุณไว้ได้เลย': 'min — get your tickets ready', 'เปิดแอปเพื่อดูผลและตรวจสลาก (ผลอาจขึ้นช้ากว่าประกาศเล็กน้อย)': 'Open the app to see results and check tickets (results may appear slightly after the announcement)',
+    /* --- ads --- */
+    '🎁 ดูโฆษณาครบ': '🎁 Watch', 'ครั้ง เพิ่มจำนวนใบ +': 'ads to raise your ticket limit +', 'ใบ (ดูแล้ว': 'tickets (watched', '· ตรวจได้': '· can check', 'ใบ สูงสุด': 'tickets, max', '▶ ดูโฆษณา': '▶ Watch ad', 'ดูโฆษณาได้เฉพาะในแอปมือถือ': 'Ads can be watched only in the mobile app', 'ตรวจได้สูงสุด': 'You can check up to',
+    'ใบแล้ว': 'tickets', 'โหลดโฆษณาไม่ได้ ลองใหม่อีกครั้งภายหลัง': 'Could not load the ad, please try again later', '🎉 เพิ่มจำนวนใบแล้ว ตรวจได้': '🎉 Limit raised — you can now check', 'ดูแล้ว': 'watched', 'ครั้ง': 'times', 'พื้นที่จัดเก็บเต็ม/ถูกบล็อก': 'Storage full / blocked',
+    /* --- data / errors --- */
+    'รูปแบบข้อมูลจาก API ไม่รองรับ': 'Unsupported API data format', 'เชื่อมต่อแหล่งข้อมูลไม่ได้ (ออฟไลน์ / ถูกบล็อก / เซิร์ฟเวอร์ล่ม)': 'Cannot reach the data source (offline / blocked / server down)', 'ไม่ทราบสาเหตุ': 'Unknown reason', 'ยังไม่ได้ตั้งแหล่งข้อมูลส่วนตัว': 'No personal data source set', 'รูปแบบชุดข้อมูลไม่ถูกต้อง': 'Invalid dataset format',
+    'ข้อมูลงวด': 'Draw data', 'ไม่ครบ': 'incomplete', 'แหล่งข้อมูลของคุณใช้ไม่ได้ ใช้ชุดข้อมูลสำรองแทน': 'Your data source is unavailable; using the backup dataset', 'ไม่พบงวด': 'Draw not found', 'งวด': 'draw', 'บาท': 'THB',
+    'รูปแบบเลขไม่ตรง': 'Number format mismatch', '3 ตัวบนไม่ตรงกับท้ายรางวัลพิเศษ': 'Top 3 does not match the special prize ending', 'ผลหวย.com ตอบรูปแบบที่ไม่รู้จัก': 'The results site returned an unknown format', 'อ่านวันที่งวดไม่ได้ จึงไม่บันทึก': 'Could not read the draw date, not saved', 'ยังไม่พบผลล่าสุด': 'Latest results not found yet',
+    'ดึงหน้าเว็บไม่ได้ — ตั้งพร็อกซีของคุณเองในตั้งค่า': 'Could not fetch the page — set your own proxy in Settings', 'ดึงหน้าเว็บไม่ได้ (เบราว์เซอร์ถูกบล็อก CORS และพร็อกซีใช้ไม่ได้) — ตั้งพร็อกซีของคุณเองในตั้งค่า': 'Could not fetch the page (browser blocked by CORS and the proxies failed) — set your own proxy in Settings', 'ดึงย้อนหลังแล้ว': 'Fetched past', 'งวด (จาก': 'draws (from',
+    'วันที่ลอง วันที่ไม่มีผลถูกข้าม)': 'days tried; days without results skipped)', 'หวยชนิดนี้ยังไม่มีเว็บที่ดึงอัตโนมัติผ่านแอปได้ — กรอกผลที่ประกาศแล้วเอง หรือเชื่อมบอทส่วนตัวที่หน้าตั้งค่า': 'No website for auto-fetching this lottery type yet — enter announced results manually or connect your own bot in Settings',
+    '⏳ กำลังดึงผลจากเว็บ…': '⏳ Fetching results from the web…', 'ดึงจาก': 'Fetched from', 'อัตโนมัติ — ถ้าไม่สำเร็จ ลองใหม่ ตั้งพร็อกซีของคุณเอง หรือกรอกผลเอง': 'automatically — if it fails, try again, set your own proxy, or enter results manually',
+    'ยังไม่พบผล XSMB ครบ 27 ตัวตามรูปแบบ (อาจยังไม่ออกผล)': 'Complete 27-number XSMB result not found yet (may not be out)', 'ยังไม่พบผลหวยลาวพัฒนา (เลข 6 หลักพร้อมท้าย 4/3/2 ตัว) — อาจยังไม่ออกผล': 'Lao Development result not found yet (6 digits with last 4/3/2) — may not be out', 'ไม่พบงวดวันที่': 'Draw not found for date',
+    'ที่มีผลครบในหน้าเว็บ (ยังไม่ออก/โครงหน้าเปลี่ยน)': 'with complete results on the page (not out yet / page layout changed)', 'ที่มีเลข 6/4/3/2 ครบในหน้าเว็บ (ยังไม่ออก/โครงหน้าเปลี่ยน)': 'with complete 6/4/3/2 numbers on the page (not out yet / page layout changed)', 'ในหน้าเว็บ (ยังไม่ออก/โครงหน้าเปลี่ยน)': 'on the page (not out yet / page layout changed)', 'หน้าว่าง': 'Empty page',
+    /* --- misc --- */
+    'ตรวจ': 'check', 'ใบ': 'ticket(s)', 'เลข': 'number', 'ผล': 'result', 'ฟรี ': 'free ', 'ดึงผลจากเว็บโดยตรง': 'Fetch results from web directly', 'บอทของเจ้าของแอป': 'owner bot'
+  };
+
+  Object.assign(D, {
+    'เกี่ยวกับ': 'About', 'ชื่อคุณ': 'yourname', 'ตัวอย่าง (เดโม)': 'Sample (demo)', 'วันนี้': 'Today', 'เมื่อวาน': 'Yesterday',
+    'วันอาทิตย์ที่': 'Sunday,', 'วันจันทร์ที่': 'Monday,', 'วันอังคารที่': 'Tuesday,', 'วันพุธที่': 'Wednesday,', 'วันพฤหัสบดีที่': 'Thursday,', 'วันศุกร์ที่': 'Friday,', 'วันเสาร์ที่': 'Saturday,',
+    'วันนี้เหมาะกับการเริ่มเรื่องเล็ก ๆ ที่เลื่อนไว้': 'Today is a good day to start a small thing you have been putting off.', 'ใจเย็นกับคำพูด คำดี ๆ จะกลับมาหาคุณ': 'Be gentle with your words; kind words come back to you.',
+    'มีเรื่องน่ายินดีเล็ก ๆ ระหว่างวัน ลองมองหา': 'A small bit of good news may come today — keep an eye out.', 'จัดโต๊ะ จัดกระเป๋า จัดใจ แล้วจะโล่งขึ้น': 'Tidy your desk, your bag, your mind — you will feel lighter.',
+    'ทักทายคนที่ไม่ได้คุยนาน อาจได้ข่าวดี': 'Say hi to someone you have not talked to in a while — good news may follow.', 'เก็บเงินเล็ก ๆ วันนี้ ดีต่อใจในวันหน้า': 'Saving a little today is kind to your future self.',
+    'ระวังเรื่องรีบร้อน ช้าลงนิดเดียวปลอดภัยขึ้นมาก': 'Beware of rushing — slowing down a little makes things much safer.', 'ทำบุญเล็ก ๆ หรือช่วยใครสักคน ใจจะเบา': 'Do a small good deed or help someone — your heart will feel light.',
+    'วันนี้ไอเดียดี ๆ มาตอนผ่อนคลาย': 'Good ideas come when you relax today.', 'ดื่มน้ำ พักสายตา ร่างกายคือโชคลาภจริง ๆ': 'Drink water, rest your eyes — your body is your real fortune.',
+    'เรื่องที่กังวลมักไม่หนักเท่าที่คิด': 'What you worry about is usually lighter than you think.', 'ยิ้มให้คนแรกที่เจอวันนี้ ลองดู': 'Smile at the first person you meet today — try it.',
+    'มักเล่ากันว่าเป็นสัญญาณของการเปลี่ยนแปลง หรือให้ระวังคนใกล้ตัว': 'Often said to signal change, or to be careful of people close to you.', 'ช้างเป็นสัตว์มงคล เล่ากันว่าหมายถึงความมั่นคงและผู้ใหญ่คอยอุปถัมภ์': 'The elephant is an auspicious animal, said to mean stability and elders who support you.',
+    'เชื่อกันว่าเกี่ยวกับความอุดมสมบูรณ์ การมีโอกาสใหม่ ๆ': 'Believed to relate to abundance and new opportunities.', 'น้ำมักหมายถึงอารมณ์/ความรู้สึก น้ำใสว่ากันว่าดี น้ำขุ่นให้ใจเย็นลง': 'Water often means emotions. Clear water is said to be good; muddy water says calm down.',
+    'มักตีความถึงความร้อนใจ หรือพลังที่อยากเริ่มสิ่งใหม่': 'Often read as anxiety, or energy to start something new.', 'เชื่อกันว่าเป็นนิมิตดี สื่อถึงความสงบและการได้รับความช่วยเหลือ': 'Believed to be a good omen, meaning calm and receiving help.',
+    'เล่ากันว่าเป็นความหวังเรื่องความมั่นคง ลองวางแผนการเงินให้ชัดเจนขึ้น': 'Said to reflect hope for security — try planning your finances more clearly.', 'ไม่ได้แปลว่าลางร้ายเสมอไป หลายความเชื่อว่าหมายถึงการจบเรื่องเก่าและเริ่มใหม่': 'Not always a bad omen; many believe it means ending the old and starting anew.',
+    'มักถูกตีความถึงความกังวลเรื่องคนใกล้ชิดหรือสุขภาพ — ใส่ใจตัวเองและครอบครัวไว้นะ': 'Often read as worry about loved ones or health — take care of yourself and your family.', 'เชื่อกันว่าเป็นเรื่องของจุดเริ่มต้นใหม่ ความบริสุทธิ์ และข่าวดี': 'Believed to be about new beginnings, innocence and good news.',
+    'มักหมายถึงความห่วงใยและการได้รับการปกป้อง ลองโทรหาท่านสักครั้ง': 'Often means care and protection — maybe give her a call.', 'มักหมายถึงที่พึ่งทางใจและคำแนะนำที่ดี': 'Often means emotional support and good advice.',
+    'ความรู้สึกตกมักสะท้อนความกังวล/เสียการควบคุม พักผ่อนให้พอก็ช่วยได้': 'Falling often reflects worry or loss of control — enough rest can help.', 'มักตีความถึงอิสระและความทะเยอทะยาน': 'Often read as freedom and ambition.',
+    'มักสะท้อนความกดดันที่เราพยายามหลีกเลี่ยง ลองจัดการเรื่องเล็กที่ค้างอยู่': 'Often reflects pressure you are avoiding — try handling a small pending task.', 'เล่ากันว่าเกี่ยวกับมิตรภาพและความซื่อสัตย์': 'Said to relate to friendship and loyalty.',
+    'มักตีความถึงความอิสระ สัญชาตญาณ หรือให้ระวังความไม่จริงใจ': 'Often read as independence, intuition, or a warning about insincerity.', 'เล่ากันว่าเป็นสัญลักษณ์ของความก้าวหน้าและแรงขับเคลื่อน': 'Said to symbolize progress and drive.',
+    'มักหมายถึงความขยัน อดทน และผลลัพธ์จากการสะสม': 'Often means diligence, patience and results from steady accumulation.', 'เล่ากันว่าเป็นพลังอำนาจ หรือเรื่องท้าทายที่ต้องกล้ารับมือ': 'Said to mean power, or a challenge you must be brave to face.',
+    'มักตีความถึงความเสี่ยงที่ซ่อนอยู่ ให้รอบคอบกับข้อตกลงต่าง ๆ': 'Often read as hidden risk — be careful with agreements.', 'มักหมายถึงข่าวสารและอิสรภาพ': 'Often means news and freedom.',
+    'เล่ากันว่าเป็นเรื่องดี ความรัก ความงดงาม และความสุข': 'Said to mean good things: love, beauty and happiness.', 'มักตีความถึงการเติบโตและรากฐานที่มั่นคง': 'Often read as growth and a solid foundation.',
+    'เล่ากันว่าฝนล้างสิ่งเก่า ชุ่มชื้นใจ และเริ่มต้นใหม่': 'Said that rain washes away the old, refreshes the heart, and begins anew.', 'มักสะท้อนทิศทางชีวิตและความรีบร้อน ขับขี่จริงให้ระวังไว้ด้วยนะ': 'Often reflects life direction and haste — drive carefully in real life too.',
+    'มักหมายถึงความมั่นคงและพื้นที่ปลอดภัยทางใจ': 'Often means stability and a safe place for the mind.', 'เล่ากันว่าเป็นการเริ่มต้นความสัมพันธ์หรือความร่วมมือใหม่': 'Said to mean the start of a new relationship or partnership.',
+    'มักตีความถึงโครงการ/ความหวังใหม่ที่กำลังเติบโต': 'Often read as a new project or hope that is growing.', 'มักสะท้อนความรับผิดชอบและแรงกดดันในการงาน': 'Often reflects responsibility and pressure at work.',
+    'มักตีความถึงสิ่งที่ค้างคาในใจ ลองจัดการหรือพูดคุยกับคนที่เกี่ยวข้อง': 'Often read as something unresolved in your mind — try dealing with it or talking to the people involved.', 'มักหมายถึงโอกาสกว้างและอารมณ์ที่ผันผวน': 'Often means wide opportunity and shifting emotions.',
+    'เล่ากันว่าเป็นเป้าหมายที่ต้องค่อย ๆ ไต่ไป': 'Said to be a goal you must climb toward step by step.', 'ฝันถึงหวยมักสะท้อนความหวังเรื่องโชคดี — อย่าลืมว่าเลขที่ออกเป็นเรื่องสุ่มล้วน ๆ': 'Dreaming of lottery often reflects hope for luck — remember that results are purely random.'
+  });
+  /* English dream keywords → Thai keywords used by the built-in dream list */
+  const DEN = { snake: 'งู', elephant: 'ช้าง', fish: 'ปลา', flood: 'น้ำท่วม', water: 'น้ำ', fire: 'ไฟ', monk: 'พระ', gold: 'ทอง', money: 'เงิน', dead: 'คนตาย', funeral: 'งานศพ', corpse: 'ศพ', tooth: 'ฟัน', teeth: 'ฟัน', baby: 'ทารก', child: 'เด็ก', mother: 'แม่', mom: 'แม่', father: 'พ่อ', dad: 'พ่อ', fall: 'ตก', falling: 'ตก', fly: 'บิน', flying: 'บิน', chased: 'วิ่งหนี', run: 'วิ่งหนี', dog: 'สุนัข', cat: 'แมว', horse: 'ม้า', cow: 'วัว', buffalo: 'ควาย', tiger: 'เสือ', crocodile: 'จระเข้', bird: 'นก', flower: 'ดอกไม้', lotus: 'ดอกบัว', tree: 'ต้นไม้', forest: 'ป่า', rain: 'ฝน', car: 'รถ', crash: 'รถชน', house: 'บ้าน', wedding: 'แต่งงาน', bride: 'เจ้าสาว', groom: 'เจ้าบ่าว', pregnant: 'ท้อง', boss: 'เจ้านาย', ghost: 'ผี', sea: 'ทะเล', wave: 'คลื่น', mountain: 'ภูเขา', lottery: 'หวย' };
+  if (typeof dreamMatch === 'function') { const _dm = dreamMatch; window.dreamMatch = q => { const extra = []; String(q || '').toLowerCase().replace(/[a-z]+/g, w => { if (DEN[w]) extra.push(DEN[w]); return w }); return _dm((q || '') + ' ' + extra.join(' ')) } }
+  const keys = Object.keys(D).sort((a, b) => b.length - a.length);
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const RE = new RegExp(keys.map(esc).join('|'), 'g');
+  const RE_LONG = new RegExp(keys.filter(k => k.length >= 10).map(esc).join('|'), 'g');
+  const TH = /[฀-๿]/;
+  const MON = 'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
+  const REV = {}; Object.keys(DEN).forEach(e => { if (!REV[DEN[e]]) REV[DEN[e]] = e });
+  const cap = (m, off) => { const v = D[m]; return off === 0 ? v.charAt(0).toUpperCase() + v.slice(1) : v };
+  const tr = s => {
+    if (s == null) return s;
+    s = String(s);
+    const had = TH.test(s);
+    if (had) {
+      s = s.replace(/ฝันถึง “([^”]*)”/g, (m, k) => 'Dreamed of “' + (REV[k] || k) + '”').replace(RE_LONG, cap)
+        .replace(/(\d+)\s*ใบ/g, (m, n) => n + (+n === 1 ? ' ticket' : ' tickets'))
+        .replace(/(\d+)\s*นาที/g, '$1 min').replace(/(\d+)\s*วัน/g, (m, n) => n + (+n === 1 ? ' day' : ' days')).replace(/(\d+)\s*ครั้ง/g, (m, n) => n + (+n === 1 ? ' time' : ' times'))
+        .replace(/งวด\s*(\d)/g, 'Draw $1');
+      s = s.replace(RE, cap);
+    }
+    s = s.replace(new RegExp('\\b(' + MON + ')\\.?\\s+(25\\d\\d)\\b', 'g'), (m, mo, y) => mo + ' ' + (+y - 543))
+      .replace(/(\d{1,2}\/\d{1,2}\/)(25\d\d)\b/g, (m, a, y) => a + (+y - 543))
+      .replace(/\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)(?= \d{4}\b)/g, '$2 $1,');
+    if (had) s = s.replace(/[ \t]{2,}/g, ' ').replace(/ ([,.;:!?)])/g, '$1');
+    return s;
+  };
+  window.__tr = tr;
+  window.__lang = 'en';
+  /* dialogs */
+  const _confirm = window.confirm.bind(window), _alert = window.alert.bind(window), _prompt = window.prompt.bind(window);
+  window.confirm = m => _confirm(tr(m)); window.alert = m => _alert(tr(m)); window.prompt = (m, d) => _prompt(tr(m), d);
+  /* canvas share card */
+  const C2 = CanvasRenderingContext2D.prototype, _ft = C2.fillText, _mt = C2.measureText, _st = C2.strokeText;
+  C2.fillText = function (t, ...a) { return _ft.call(this, tr(t), ...a) };
+  C2.strokeText = function (t, ...a) { return _st.call(this, tr(t), ...a) };
+  C2.measureText = function (t) { return _mt.call(this, tr(t)) };
+  /* DOM */
+  const ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
+  const fixNode = n => {
+    if (n.nodeType === 3) { const p = n.parentNode; if (p && /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return; if (TH.test(n.nodeValue) || /25\d\d/.test(n.nodeValue)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v } return; }
+    if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.nodeName)) return;
+    for (const a of ATTR) if (n.hasAttribute(a)) { const o = n.getAttribute(a); if (TH.test(o)) { const v = tr(o); if (v !== o) n.setAttribute(a, v) } }
+    if (n.nodeName === 'OPTION' && TH.test(n.label || '')) { /* option text handled as text node */ }
+    for (let c = n.firstChild; c; c = c.nextSibling) fixNode(c);
+  };
+  let busy = false;
+  const run = muts => {
+    if (busy) return; busy = true;
+    try {
+      for (const m of muts) {
+        if (m.type === 'childList') m.addedNodes.forEach(fixNode);
+        else if (m.type === 'characterData') fixNode(m.target);
+        else if (m.type === 'attributes') fixNode(m.target);
+      }
+    } finally { busy = false }
+  };
+  const start = () => {
+    document.documentElement.lang = 'en';
+    document.title = tr(document.title);
+    document.querySelectorAll('meta[name=description],meta[property="og:title"],meta[property="og:description"],meta[property="og:image:alt"]').forEach(m => m.setAttribute('content', tr(m.getAttribute('content'))));
+    const ol = document.querySelector('meta[property="og:locale"]'); if (ol) ol.setAttribute('content', 'en_US');
+    fixNode(document.body);
+    new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+
 </body>
 </html>
